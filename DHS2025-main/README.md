@@ -10,7 +10,7 @@ Compilador para un subconjunto de C hecho con ANTLR 4 y Python.
 | Sintáctico | `compilador.g4` (reglas), `MiErrorListener.py` | Arma el árbol; errores en castellano (falta `;`, paréntesis, llaves, identificador) |
 | Semántico | `Escucha.py`, `Tabla_Simbolos.py` | Tabla de símbolos con contextos; variables y funciones no declaradas o redeclaradas, tipos incompatibles, uso sin inicializar, variables sin usar, cantidad y tipo de argumentos, `return` |
 | Código intermedio | `Caminante.py`, `Instruccion.py` | Visitor que genera código de tres direcciones |
-| Optimización | `Optimizador.py` | Plegado y propagación de constantes, simplificación algebraica, temporales redundantes, código inalcanzable, saltos y etiquetas sin uso |
+| Optimización | `Optimizador.py` | Plegado y propagación de constantes, eliminación de acciones repetidas, simplificación algebraica, temporales redundantes, código inalcanzable, saltos y etiquetas sin uso |
 
 Si hay errores en una etapa, la compilación se detiene ahí.
 
@@ -35,6 +35,6 @@ python3 src/main/python/App.py input/ejemplo_correcto.txt
 
 El código intermedio y el optimizado se guardan en `output/`.
 
-Ejemplos en `input/`: `ejemplo_correcto.txt`, `errores_semanticos.txt`, `errores_sintacticos.txt`.
+Ejemplos en `input/`: `ejemplo_correcto.txt`, `acciones_repetidas.txt`, `errores_semanticos.txt`, `errores_sintacticos.txt`.
 
 Requiere `antlr4-python3-runtime` en la misma versión que la herramienta `antlr4` (4.9.2).

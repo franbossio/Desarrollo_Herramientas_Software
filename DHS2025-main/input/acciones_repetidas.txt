@@ -1,0 +1,12 @@
+// Ejemplo de la clase de optimizacion: formula resolvente.
+// Como a, b y c son parametros, su valor no se conoce al compilar,
+// entonces b*b, 4*a*c, 2*a y -b se calculan una sola vez y se reutilizan.
+
+float x1, x2;
+
+void resolvente(float a, float b, float c) {
+    x1 = (-b + (b * b - 4 * a * c)) / (2 * a);
+    x2 = (-b - (b * b - 4 * a * c)) / (2 * a);
+}
+
+resolvente(1.0, -5.0, 6.0);

@@ -38,11 +38,13 @@ class Optimizador:
       2. Simplificacion algebraica        x = y * 1           -> x = y
       3. Propagacion de constantes        x = 5 ; y = x + 1   -> y = 5 + 1
          (de variables, dentro de un bloque basico; de temporales, en todo el codigo)
-      4. Eliminacion de temporales        t2 = t1 - 2 ; x = t2 -> x = t1 - 2
-      5. Saltos con condicion constante   ifnot 1 jmp L0      -> (se borra)
-      6. Codigo inalcanzable              lo que sigue a un jmp hasta la proxima etiqueta
-      7. Saltos innecesarios              jmp L0 ; label L0   -> label L0
-      8. Etiquetas sin referencias, temporales que nunca se usan y copias x = x
+      4. Eliminacion de acciones repetidas (subexpresiones comunes), dentro de un bloque basico
+                                          t0 = b * b ; ... ; t8 = b * b  -> t8 = t0
+      5. Eliminacion de temporales        t2 = t1 - 2 ; x = t2 -> x = t1 - 2
+      6. Saltos con condicion constante   ifnot 1 jmp L0      -> (se borra)
+      7. Codigo inalcanzable              lo que sigue a un jmp hasta la proxima etiqueta
+      8. Saltos innecesarios              jmp L0 ; label L0   -> label L0
+      9. Etiquetas sin referencias, temporales que nunca se usan y copias x = x
     """
 
     def __init__(self, codigo):
@@ -51,6 +53,7 @@ class Optimizador:
             "plegado de constantes": 0,
             "simplificación algebraica": 0,
             "propagación de constantes": 0,
+            "eliminación de acciones repetidas": 0,
             "eliminación de temporales redundantes": 0,
             "saltos con condición constante": 0,
             "código inalcanzable eliminado": 0,
@@ -65,6 +68,7 @@ class Optimizador:
             self.plegarConstantes,
             self.propagarConstantesTemporales,
             self.propagarConstantesBloque,
+            self.eliminarAccionesRepetidas,
             self.eliminarTemporalesRedundantes,
             self.saltosConstantes,
             self.eliminarCodigoInalcanzable,
@@ -203,7 +207,59 @@ class Optimizador:
                 conocidas = {}
 
     # ------------------------------------------------------------------
-    #  4. Eliminacion de temporales redundantes
+    #  4. Eliminacion de acciones repetidas (subexpresiones comunes)
+    # ------------------------------------------------------------------
+
+    CONMUTATIVOS = {"+", "*", "==", "!=", "&&", "||"}
+
+    def clave(self, i):
+        """Identifica la operacion que calcula una instruccion (o None si no es una)."""
+        if i.tipo == "asig" and i.op is not None:
+            a, b = i.a, i.b
+            if i.op in self.CONMUTATIVOS and b < a:
+                a, b = b, a            # a * b es lo mismo que b * a
+            return (i.op, a, b)
+        if i.tipo == "unario":
+            return (i.op, i.a)
+        return None
+
+    def eliminarAccionesRepetidas(self):
+        """
+        Dentro de un bloque basico, si una operacion ya se calculo y ni sus
+        operandos ni la variable donde quedo el resultado cambiaron desde
+        entonces, no se vuelve a calcular: se copia el resultado anterior.
+
+            t0 = b * b                  t0 = b * b
+            t1 = 4 * a                  t1 = 4 * a
+            ...               ->        ...
+            t8 = b * b                  t8 = t0
+            t9 = 4 * a                  t9 = t1
+
+        Al llegar a una etiqueta o un salto se olvida todo, porque se puede
+        llegar desde otro camino (o una funcion llamada podria cambiar valores).
+        """
+        disponibles = {}               # clave de la operacion -> donde quedo el resultado
+        for k, i in enumerate(self.codigo):
+            if i.tipo == "label" or i.tipo in ("jmp", "if", "ifnot"):
+                disponibles = {}
+                continue
+
+            c = self.clave(i)
+            if c is not None and c in disponibles:
+                self.codigo[k] = i = Instr.asig(i.dst, disponibles[c])
+                self.estadisticas["eliminación de acciones repetidas"] += 1
+                c = None
+
+            definida = i.definicion()
+            if definida is not None:
+                # todo lo que dependia del valor viejo de 'definida' deja de valer
+                disponibles = {clave: donde for clave, donde in disponibles.items()
+                               if donde != definida and definida not in clave[1:]}
+                if c is not None and definida not in c[1:]:
+                    disponibles[c] = definida
+
+    # ------------------------------------------------------------------
+    #  5. Eliminacion de temporales redundantes
     # ------------------------------------------------------------------
 
     def contarUsos(self):
@@ -229,7 +285,7 @@ class Optimizador:
                 k += 1
 
     # ------------------------------------------------------------------
-    #  5 a 8. Saltos, codigo muerto y etiquetas
+    #  6 a 9. Saltos, codigo muerto y etiquetas
     # ------------------------------------------------------------------
 
     def saltosConstantes(self):
