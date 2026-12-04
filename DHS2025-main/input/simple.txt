@@ -1,2 +1,9 @@
-int a
-a=10;
+int a=0;
+int b,c,d;
+b=10;
+if(b==0 ){
+    int x;
+    a=5;
+    
+}
+x=0;
