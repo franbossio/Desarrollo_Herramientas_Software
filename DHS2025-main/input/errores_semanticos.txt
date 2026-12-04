@@ -1,0 +1,29 @@
+int sumar(int a, int b);
+void saludar();
+int f(int a, int a) { return a; }          // parametro repetido
+
+int x = 0;
+int x;                                     // redeclarada
+float pi = 3.14;
+int entero = pi;                           // perdida de informacion
+char letra;
+int sinUso;
+
+int main() {
+    int r;
+    r = y + 1;                             // y no declarada
+    noExiste = 4;                          // variable no declarada
+    r = sumar(1);                          // cantidad de argumentos
+    r = saludar();                         // void usado como valor
+    r = x(2);                              // x no es funcion
+    r = 5.5 % 2;                           // % con float
+    letra = letra + 1;                     // usada sin inicializar
+    {
+        int x = 1;                         // valido: otro contexto
+        r = x;
+    }
+    return;                                // falta valor de retorno
+}
+
+void g() { return 5; }                     // void que retorna valor
+return 1;                                  // return fuera de funcion

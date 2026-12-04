@@ -1,5 +1,9 @@
 grammar compilador;
 
+// ============================================================
+//                     REGLAS LEXICAS
+// ============================================================
+
 fragment LETRA : [A-Za-z] ;
 fragment DIGITO : [0-9] ;
 
@@ -8,46 +12,59 @@ PC : ')' ;
 LLA : '{' ;
 LLC : '}' ;
 PYC : ';' ;
-ASIG : '=' ;
 COMA : ',' ;
+
+// Los operadores de dos caracteres van antes que los de uno
+// (ANTLR elige el match mas largo, pero asi queda mas claro)
+IGUAL : '==' ;
+DISTINTO : '!=' ;
+MENORIGUAL : '<=' ;
+MAYORIGUAL : '>=' ;
+AND : '&&' ;
+OR : '||' ;
+CONTADOR : '++' ;
+DESCONTAR : '--' ;
+
+ASIG : '=' ;
 SUMA : '+' ;
 RESTA : '-' ;
 MULT : '*' ;
 DIV : '/' ;
 MOD : '%' ;
-IGUAL : '==';
-DISTINTO : '!=';
-MENOR : '<';
-MAYOR : '>';
-MENORIGUAL : '<=';
-MAYORIGUAL : '>=';
-AND : '&&';
-OR : '||';
-NOT : '!';
-CONTADOR : '++';
-DESCONTAR : '--';
-RETURN : 'return';
-VOID : 'void';
-PUNTO: '.';
+MENOR : '<' ;
+MAYOR : '>' ;
+NOT : '!' ;
 
-NUMERO : DIGITO+ 
-     | DIGITO+ PUNTO DIGITO+;
+// Los numeros negativos se reconocen en el parser con el menos
+// unario (factor : RESTA factor), asi "x-5" no se tokeniza como "x" "-5"
+NUMERO : DIGITO+ ('.' DIGITO+)? ;
+CHAR_LITERAL : '\'' ~['\\\r\n] '\'' ;
+
+// Palabras reservadas (antes que ID)
 INT : 'int' ;
 DOUBLE : 'double' ;
-STRING : 'string';
-FLOAT: 'float';
-CHAR_LITERAL : '\'' . '\'' ; 
-CHAR: 'char';
-IF :    'if' ;
-ELSE :  'else' ;
-FOR :   'for' ;
+FLOAT : 'float' ;
+CHAR : 'char' ;
+VOID : 'void' ;
+IF : 'if' ;
+ELSE : 'else' ;
+FOR : 'for' ;
 WHILE : 'while' ;
+RETURN : 'return' ;
 
-ID : (LETRA | '_')(LETRA | DIGITO | '_')* ;
+ID : (LETRA | '_') (LETRA | DIGITO | '_')* ;
 
-WS : [ \n\r\t] -> skip ;
+COMENTARIO_LINEA : '//' ~[\r\n]* -> skip ;
+COMENTARIO_BLOQUE : '/*' .*? '*/' -> skip ;
+WS : [ \n\r\t]+ -> skip ;
+
+// Cualquier otro caracter: se informa como error lexico
 OTRO : . ;
 
+
+// ============================================================
+//                   REGLAS SINTACTICAS
+// ============================================================
 
 programa : instrucciones EOF ;
 
@@ -55,47 +72,26 @@ instrucciones : instruccion instrucciones
               |
               ;
 
-instruccion : asignacion
-            | declaracion
+instruccion : declaracion
+            | asignacion PYC
+            | llamada PYC
+            | contador PYC
             | iif
             | iwhile
-            | bloque
             | ifor
+            | bloque
+            | prototipo
             | funcion
-            | llamada
+            | retorno
+            | PYC                       // instruccion vacia
             ;
-
-funcion : tipo ID PA tipo ID listaDeclaracion PC PYC
-          | tipo ID PA tipo ID listaDeclaracion PC LLA instrucciones RETURN ID PYC LLC
-          | VOID ID PA tipo ID listaDeclaracion PC PYC
-          | VOID ID PA tipo ID listaDeclaracion PC instruccion; 
-
- 
-listaDeclaracion: COMA tipo ID listaDeclaracion
-               | 
-               ;
-
-llamada :  ID PA opal listaLlamada PC PYC
-          | tipo ID ASIG ID PA opal listaLlamada PC PYC
-          | ID ASIG ID PA opal listaLlamada PC PYC;
-
-listaLlamada : COMA opal listaLlamada
-               |
-               ;
 
 bloque : LLA instrucciones LLC ;
 
-iwhile : WHILE PA opal PC instruccion ;
+// ------------------- Declaraciones --------------------------
+// int x;   int x = 0;   int x, y, z;   int x = 0, y, z = x;
 
-iif : IF PA opal PC instruccion ielse ;
-
-ielse : ELSE instruccion
-      |
-      ;
-
-ifor : FOR PA  asignacion  opal PYC contador PC instruccion ;
-
-declaracion : tipo ID inic listavar PYC;
+declaracion : tipo ID inic listavar PYC ;
 
 listavar : COMA ID inic listavar
          |
@@ -111,47 +107,122 @@ tipo : INT
      | CHAR
      ;
 
+asignacion : ID ASIG opal ;
 
-asignacion : ID ASIG opal PYC ;
+// ------------------- Estructuras de control -----------------
 
-opal : expresion op ;
+iif : IF PA opal PC instruccion ielse ;
 
+ielse : ELSE instruccion
+      |
+      ;
 
-op : opComp expresion op
+iwhile : WHILE PA opal PC instruccion ;
+
+// for (inicializacion ; condicion ; incremento) instruccion
+ifor : FOR PA forInic PYC forCond PYC contador PC instruccion ;
+
+forInic : asignacion
+        |
+        ;
+
+forCond : opal
+        |
+        ;
+
+contador : CONTADOR ID
+         | DESCONTAR ID
+         | ID CONTADOR
+         | ID DESCONTAR
+         | asignacion
+         |
+         ;
+
+// ------------------- Funciones ------------------------------
+// Prototipo:   int f(int a, double b);
+// Definicion:  int f(int a, double b) { ... return a; }
+
+prototipo : tipoFuncion ID PA parametros PC PYC ;
+
+funcion : tipoFuncion ID PA parametros PC bloque ;
+
+tipoFuncion : tipo
+            | VOID
+            ;
+
+parametros : parametro listaParametros
+           |
+           ;
+
+listaParametros : COMA parametro listaParametros
+                |
+                ;
+
+parametro : tipo ID ;
+
+retorno : RETURN opal PYC
+        | RETURN PYC
+        ;
+
+// f(a, b + 1)  -- puede ser instruccion o parte de una expresion
+llamada : ID PA argumentos PC ;
+
+argumentos : opal listaArgumentos
+           |
+           ;
+
+listaArgumentos : COMA opal listaArgumentos
+                |
+                ;
+
+// ------------------- Expresiones ----------------------------
+// Precedencia (de menor a mayor):
+//   ||   &&   == !=   < > <= >=   + -   * / %   unarios (! -)
+
+opal : oplor ;
+
+oplor : opland lor ;
+lor : OR opland lor
+    |
+    ;
+
+opland : igualdad land ;
+land : AND igualdad land
      |
      ;
 
-opComp : IGUAL | DISTINTO | MENOR | MAYOR | MENORIGUAL | MAYORIGUAL |AND |OR|NOT;
+igualdad : comparacion ig ;
+ig : IGUAL comparacion ig
+   | DISTINTO comparacion ig
+   |
+   ;
 
+comparacion : expresion comp ;
+comp : MENOR expresion comp
+     | MAYOR expresion comp
+     | MENORIGUAL expresion comp
+     | MAYORIGUAL expresion comp
+     |
+     ;
 
 expresion : term e ;
-
-
 e : SUMA term e
   | RESTA term e
   |
   ;
 
-
 term : factor t ;
-
 t : MULT factor t
   | DIV factor t
   | MOD factor t
   |
   ;
 
-
 factor : NUMERO
        | CHAR_LITERAL
+       | llamada
        | ID
        | PA opal PC
-       | NOT factor    
+       | NOT factor
+       | RESTA factor
        ;
-
-contador : CONTADOR ID
-          | DESCONTAR ID
-          | ID CONTADOR
-          | ID DESCONTAR
-          |
-          ;

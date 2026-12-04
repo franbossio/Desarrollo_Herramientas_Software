@@ -1,0 +1,9 @@
+int a = 5
+int b;
+if (a > b {
+    b = a;
+}
+int c = (a + b));
+int , d;
+while (a < 10) {
+    a = a + 1;

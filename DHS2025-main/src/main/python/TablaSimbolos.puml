@@ -4,14 +4,17 @@
 class TS <<singleton>> {
     - List<Contexto> contexto
     + getTablaSimbolo() : TS
-    + addContexto()
-    + delContexto()
+    + reset()
+    + addContexto(string nombre)
+    + delContexto() : Contexto
+    + contextoActual() : Contexto
     + addSimbolo(ID id)
     + buscarSimbolo(string nombre) : ID
     + buscarSimboloContexto(string nombre): ID
 }
 
 class Contexto {
+    - string nombre
     - dict<ID> simbolos
     + addSimbolo(ID id)
     + buscarSimbolo(string nombre): ID
@@ -20,6 +23,7 @@ class Contexto {
 class ID <<abstract>> {
     - string nombre
     - string tipoDato
+    - int linea
     - bool inicializado
     - bool usado
     + getNombre()
@@ -35,8 +39,11 @@ class Variable {
 }
 
 class Funcion {
-    - List<ID> args
-    - getListaArgs() : Lista<ID>
+    - List<string> args
+    - bool definida
+    + getListaArgs() : List<string>
+    + getDefinida()
+    + setDefinida()
 }
 
 TS -right-> Contexto

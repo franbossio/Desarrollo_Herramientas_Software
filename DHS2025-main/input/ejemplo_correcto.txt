@@ -1,0 +1,55 @@
+// Programa de ejemplo que usa todas las construcciones del lenguaje
+
+int sumar(int a, int b);          /* prototipo */
+
+int sumar(int a, int b) {
+    return a + b;
+}
+
+double promedio(int a, int b) {
+    double r = (a + b) / 2;
+    return r;
+}
+
+void mostrar(int valor) {
+    int copia = valor;
+    copia = copia * 1 + 0;        // se simplifica en el optimizador
+    return;
+}
+
+int main() {
+    int x = 0, y, z = x;
+    int i;
+    double p;
+    float f = 2.5;
+    char c = 'a';
+
+    y = 2 * 3 + 4;                // plegado de constantes
+    z = sumar(x, y);
+    p = promedio(y, z);
+
+    for (i = 0; i < 10; i++) {
+        if ((x > 10) && (y == 10)) {
+            x = x - 1;
+        } else {
+            x = x + i;
+        }
+    }
+
+    while (x < 100) {
+        x = x * 2 + 1;
+    }
+
+    {
+        int x = 5;                // otra 'x' en un contexto interno
+        y = y + x;
+    }
+
+    if (1 > 2) {                  // condicion constante: se elimina
+        mostrar(c);
+    }
+
+    mostrar(-x);
+    p = p + f * 0;
+    return sumar(f > 0, z);
+}

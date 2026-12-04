@@ -4,3 +4,4 @@ compilador*
 .antlr
 target
 !compilador.g4
+output/
